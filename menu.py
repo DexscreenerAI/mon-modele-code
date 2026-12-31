@@ -57,10 +57,11 @@ def main():
         print("  2. Lui faire écrire du code")
         print("  3. De quoi a-t-il besoin ?")
         print("  4. Chercher plus de code sur Internet")
-        print("  5. Quitter")
+        print("  5. Mettre à jour le logiciel")
+        print("  6. Quitter")
         print("\n  Pendant un entraînement, Ctrl+C sauvegarde et revient ici.")
         try:
-            choix = input("\nVotre choix (1-5) : ").strip()
+            choix = input("\nVotre choix (1-6) : ").strip()
         except (EOFError, KeyboardInterrupt):
             return
         if choix == "1":
@@ -75,6 +76,12 @@ def main():
         elif choix == "4":
             chercher()
         elif choix == "5":
+            print()
+            if subprocess.run([sys.executable, "mise_a_jour.py"]).returncode == 2:
+                input("\nAppuyez sur Entrée pour fermer, puis relancez le logiciel. ")
+                return
+            print()
+        elif choix == "6":
             return
 
 

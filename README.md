@@ -23,13 +23,18 @@ menu s'ouvre : tapez un numéro, puis Entrée.
 2. Lui faire écrire du code
 3. De quoi a-t-il besoin ?
 4. Chercher plus de code sur Internet
-5. Quitter
+5. Mettre à jour le logiciel
+6. Quitter
 ```
 
 Commencez par 1 : le programme rassemble du code, choisit la taille de modèle
 adaptée à votre carte graphique et lance l'entraînement.
 
 **Linux / Mac** : `./lancer.sh`
+
+**Mettre à jour** : choisissez 5 dans le menu. Le logiciel télécharge la
+dernière version depuis GitHub ; votre modèle entraîné et vos données ne sont
+pas touchés.
 
 Le reste de ce guide décrit l'utilisation manuelle, pour ceux qui veulent
 régler les détails.
@@ -135,3 +140,4 @@ Changer de taille de modèle impose en revanche de repartir de zéro.
 | `diagnostic.py` | Dit ce dont le modèle a besoin                              |
 | `chercher.py`   | Télécharge du code open source depuis GitHub                |
 | `Lancer.bat`, `lancer.sh`, `menu.py` | Lancement en un clic et menu           |
+| `mise_a_jour.py` | Récupère la dernière version depuis GitHub                 |
