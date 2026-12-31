@@ -8,15 +8,18 @@
   :root {
     --fond: #f6f5f1; --carte: #ffffff; --bord: #e2dfd6; --texte: #1f1e1b; --discret: #6d6a61;
     --accent: #b4532a; --accent-texte: #ffffff; --code: #f0eee8; --ok: #2f7d4f; --genere: #1c5fa8;
+    --bulle: #e9e5da;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --fond: #1b1a18; --carte: #252421; --bord: #3a3833; --texte: #ecebe6; --discret: #a09c91;
       --accent: #d9774a; --accent-texte: #1b1a18; --code: #1f1e1c; --ok: #6cc08d; --genere: #86b8ef;
+      --bulle: #33312c;
     }
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
+  [hidden] { display: none !important; }
   body {
     background: var(--fond); color: var(--texte);
     font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -48,35 +51,60 @@
     white-space: pre-wrap; overflow-wrap: anywhere;
   }
   main { display: flex; flex-direction: column; min-height: 0; height: 100vh; }
-  #fil { flex: 1; overflow-y: auto; padding: 24px 32px; display: flex; flex-direction: column; gap: 16px; }
-  .accueil { margin: auto; max-width: 520px; text-align: center; color: var(--discret); }
+  .onglets { display: flex; gap: 4px; padding: 10px 32px 0; border-bottom: 1px solid var(--bord); }
+  .onglets button {
+    width: auto; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none;
+    padding: 8px 14px; color: var(--discret); font-weight: 600;
+  }
+  .onglets button[aria-selected=true] { color: var(--texte); border-bottom-color: var(--accent); }
+  .vue { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .fil { flex: 1; overflow-y: auto; padding: 24px 32px; display: flex; flex-direction: column; gap: 16px; }
+  .fil > * { max-width: 900px; width: 100%; align-self: center; }
+  .accueil { margin: auto; max-width: 560px; text-align: center; color: var(--discret); }
   .accueil strong { color: var(--texte); font-size: 20px; display: block; margin-bottom: 8px; }
   .bloc {
     background: var(--code); border: 1px solid var(--bord); border-radius: 10px; padding: 14px 16px; margin: 0;
     font: 13.5px/1.55 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
-    max-width: 900px; width: 100%; align-self: center;
   }
   .bloc .suite { color: var(--genere); }
+  .message { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .message.moi {
+    background: var(--bulle); border-radius: 14px; padding: 10px 14px; width: auto; max-width: min(720px, 85%);
+    align-self: flex-end; margin-right: max(0px, calc((100% - 900px) / 2));
+  }
+  .message.ia p { margin: 0 0 10px; }
+  .message.ia .bloc { margin: 0 0 10px; }
+  .message.ia .erreur { color: var(--accent); }
+  .message.ia .info { color: var(--discret); font-style: italic; }
+  details.reflexion { color: var(--discret); font-size: 13.5px; margin-bottom: 10px; border-left: 3px solid var(--bord); padding-left: 10px; }
+  details.reflexion summary { cursor: pointer; }
   .saisie { border-top: 1px solid var(--bord); padding: 14px 32px 18px; }
   .saisie-interne { max-width: 900px; margin: 0 auto; }
   textarea {
     width: 100%; min-height: 84px; resize: vertical; border-radius: 10px; border: 1px solid var(--bord);
-    background: var(--carte); color: var(--texte); padding: 12px;
-    font: 13.5px/1.5 ui-monospace, Consolas, monospace; tab-size: 4;
+    background: var(--carte); color: var(--texte); padding: 12px; font: inherit; tab-size: 4;
   }
-  textarea:focus, input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  textarea.code { font: 13.5px/1.5 ui-monospace, Consolas, monospace; }
+  textarea:focus, input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   .reglages { display: flex; align-items: center; gap: 18px; margin-top: 10px; flex-wrap: wrap; font-size: 13px; color: var(--discret); }
   .reglages label { display: flex; align-items: center; gap: 8px; }
   .reglages input[type=range] { accent-color: var(--accent); width: 120px; }
-  .reglages button { width: auto; margin-left: auto; padding: 9px 22px; }
+  .reglages input[type=checkbox] { accent-color: var(--accent); }
+  .reglages button { width: auto; padding: 9px 22px; }
+  .reglages button.lien { border: 0; background: none; padding: 0; color: var(--discret); text-decoration: underline; }
+  .reglages .droite { margin-left: auto; }
   .note { font-size: 12.5px; color: var(--discret); margin: 0; }
   #explication { margin-top: 10px; }
   #explication strong { color: var(--texte); }
+  #modeles { display: grid; gap: 12px; }
+  #modeles .carte { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; align-items: center; }
+  #modeles .carte strong { font-size: 16px; }
+  #modeles .carte p { margin: 0; grid-column: 1; color: var(--discret); font-size: 14px; }
+  #modeles .carte button { width: auto; grid-column: 2; grid-row: 1 / span 2; text-align: center; }
   #bandeau {
     background: var(--accent); color: var(--accent-texte); padding: 10px 32px; display: flex;
     align-items: center; gap: 16px; font-weight: 600;
   }
-  #bandeau[hidden] { display: none; }
   #bandeau button { width: auto; margin-left: auto; text-align: center; padding: 6px 16px; font-weight: 600; }
   dialog { border: 1px solid var(--bord); border-radius: 12px; background: var(--carte); color: var(--texte); padding: 20px; width: 380px; max-width: 90vw; }
   dialog::backdrop { background: rgba(0,0,0,.4); }
@@ -97,20 +125,20 @@
   <div class="carte">
     <h2>État</h2>
     <div class="ligne"><span>Machine</span><span id="appareil">…</span></div>
-    <div class="ligne"><span>Données</span><span id="donnees">…</span></div>
-    <div class="ligne"><span>Modèle</span><span id="modele">…</span></div>
+    <div class="ligne"><span>Assistant</span><span id="assistant">…</span></div>
+    <div class="ligne"><span>Modèle maison</span><span id="modele">…</span></div>
   </div>
 
   <div class="carte">
-    <h2>Entraînement</h2>
+    <h2>Activité</h2>
     <div id="etat-tache">Rien en cours.</div>
     <progress id="barre" max="1" value="0" hidden></progress>
     <p class="note" id="explication" hidden></p>
   </div>
 
   <div class="boutons">
-    <button class="principal" id="b-entrainer">Entraîner le modèle</button>
-    <button id="b-arreter" hidden>Arrêter et sauvegarder</button>
+    <button id="b-arreter" hidden>Arrêter</button>
+    <button id="b-entrainer">Entraîner le modèle maison</button>
     <button id="b-diagnostic">De quoi a-t-il besoin ?</button>
     <button id="b-chercher">Chercher plus de code sur Internet</button>
   </div>
@@ -124,29 +152,61 @@
     <span id="bandeau-texte">Nouvelle version disponible</span>
     <button id="b-maj">Installer maintenant</button>
   </div>
-  <div id="fil">
-    <div class="accueil" id="accueil">
-      <strong>Faites écrire du code à votre modèle</strong>
-      Tapez un début de code ci-dessous, il écrit la suite.
-      Ce modèle complète du code ; il ne répond pas à des questions.
-    </div>
+  <div class="onglets" role="tablist">
+    <button role="tab" id="o-discussion" aria-selected="true">Discussion</button>
+    <button role="tab" id="o-maison" aria-selected="false">Modèle maison</button>
   </div>
-  <div class="saisie">
-    <div class="saisie-interne">
-      <textarea id="prompt" placeholder="def fibonacci(n):" spellcheck="false"></textarea>
-      <div class="reglages">
-        <label>Longueur <input type="range" id="tokens" min="50" max="800" step="50" value="200"><span id="v-tokens">200</span></label>
-        <label>Créativité <input type="range" id="temp" min="0" max="1.5" step="0.1" value="0.7"><span id="v-temp">0.7</span></label>
-        <button class="principal" id="b-generer">Écrire la suite</button>
+
+  <!-- Discussion avec un modèle ouvert -->
+  <section class="vue" id="vue-discussion">
+    <div class="fil" id="fil-chat">
+      <div class="accueil" id="accueil-chat">
+        <strong>Discutez avec votre assistant</strong>
+        Posez une question en français, demandez un programme, ou collez un message d'erreur.
+        Tout se passe sur votre PC.
       </div>
-      <p class="note" id="aide">Ctrl + Entrée pour lancer.</p>
+      <div id="modeles" hidden></div>
     </div>
-  </div>
+    <div class="saisie">
+      <div class="saisie-interne">
+        <textarea id="message" placeholder="Écrivez votre message…"></textarea>
+        <div class="reglages">
+          <label><input type="checkbox" id="reflexion" checked> Réfléchir avant de répondre</label>
+          <button class="lien" id="b-modeles">Modèles</button>
+          <button class="lien" id="b-effacer">Nouvelle discussion</button>
+          <button class="principal droite" id="b-envoyer">Envoyer</button>
+        </div>
+        <p class="note" id="aide-chat">Entrée pour envoyer, Maj + Entrée pour aller à la ligne.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Complétion avec le modèle entraîné de zéro -->
+  <section class="vue" id="vue-maison" hidden>
+    <div class="fil" id="fil">
+      <div class="accueil" id="accueil">
+        <strong>Votre modèle entraîné de zéro</strong>
+        Tapez un début de code ci-dessous, il écrit la suite.
+        Ce petit modèle complète du code ; il ne répond pas à des questions.
+      </div>
+    </div>
+    <div class="saisie">
+      <div class="saisie-interne">
+        <textarea class="code" id="prompt" placeholder="def fibonacci(n):" spellcheck="false"></textarea>
+        <div class="reglages">
+          <label>Longueur <input type="range" id="tokens" min="50" max="800" step="50" value="200"><span id="v-tokens">200</span></label>
+          <label>Créativité <input type="range" id="temp" min="0" max="1.5" step="0.1" value="0.7"><span id="v-temp">0.7</span></label>
+          <button class="principal droite" id="b-generer">Écrire la suite</button>
+        </div>
+        <p class="note" id="aide">Ctrl + Entrée pour lancer.</p>
+      </div>
+    </div>
+  </section>
 </main>
 
 <dialog id="dlg-chercher">
   <strong>Chercher du code sur Internet</strong>
-  <p class="note">Télécharge des projets libres depuis GitHub pour que le modèle apprenne dessus. Un thème en anglais (web, game, data…) ou vide pour du code varié.</p>
+  <p class="note">Télécharge des projets libres depuis GitHub pour que le modèle maison apprenne dessus. Un thème en anglais (web, game, data…) ou vide pour du code varié.</p>
   <input id="sujet" placeholder="Thème (facultatif)" maxlength="60">
   <div class="boutons">
     <button id="dlg-annuler">Annuler</button>
@@ -156,7 +216,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-let etat = null, generation = null, majEnCours = false;
+let etat = null, generation = null, majEnCours = false, reponse = null, voirModeles = false;
 
 async function api(chemin, corps) {
   const r = await fetch(chemin, {
@@ -172,6 +232,7 @@ const EXPLICATIONS = {
   'Recherche de code sur GitHub': "Je télécharge des projets libres depuis GitHub pour donner plus de code à lire au modèle.",
   'Préparation du nouveau code': "Je découpe le nouveau code en petits morceaux que le modèle peut lire.",
   'Diagnostic': "J'examine l'état du modèle pour dire ce qui l'aiderait le plus à progresser. Le résultat s'affiche dans le journal.",
+  'Téléchargement': "Je télécharge le moteur et le modèle de discussion. Vous pouvez arrêter et reprendre plus tard : le téléchargement repart d'où il en était.",
 };
 
 function niveau(perte) {  // repère approximatif, pour situer la progression
@@ -187,6 +248,39 @@ async function lancer(action, sujet) {
   rafraichir();
 }
 
+function afficherModeles(d, occupe) {
+  const zone = $('modeles');
+  const aucun = !d.modeles.some(m => m.installe);
+  zone.hidden = !(aucun || voirModeles);
+  if (zone.hidden) return;
+  const cle = JSON.stringify([d, occupe]);
+  if (zone.dataset.cle === cle) return;  // rien n'a changé : on ne redessine pas
+  zone.dataset.cle = cle;
+  zone.replaceChildren();
+  if (aucun) {
+    const p = document.createElement('p'); p.className = 'note';
+    p.textContent = "Pour discuter, installez d'abord un modèle. Le téléchargement se fait une seule fois.";
+    zone.append(p);
+  }
+  for (const m of d.modeles) {
+    const c = document.createElement('div'); c.className = 'carte';
+    const titre = document.createElement('strong');
+    titre.textContent = `${m.nom} · ${String(m.taille_go).replace('.', ',')} Go`;
+    const desc = document.createElement('p'); desc.textContent = m.description;
+    const b = document.createElement('button');
+    if (!m.installe) {
+      b.className = 'principal'; b.textContent = 'Installer'; b.disabled = occupe;
+      b.onclick = () => lancer('installer', m.id);
+    } else if (d.actif === m.id) {
+      b.textContent = 'Utilisé'; b.disabled = true;
+    } else {
+      b.textContent = 'Utiliser';
+      b.onclick = async () => { await api('/api/discussion/choisir', {modele: m.id}); rafraichir(); };
+    }
+    c.append(titre, b, desc); zone.append(c);
+  }
+}
+
 async function rafraichir() {
   let e;
   try { e = await (await fetch('/api/etat')).json(); }
@@ -196,9 +290,11 @@ async function rafraichir() {
   }
   if (majEnCours === 'redemarrage') { location.reload(); return; }  // le logiciel est revenu, en nouvelle version
   etat = e;
-  const t = e.tache;
+  const t = e.tache, d = e.discussion;
+  const actif = d.modeles.find(m => m.id === d.actif);
   $('appareil').textContent = e.appareil;
-  $('donnees').textContent = e.donnees ? 'prêtes' : 'pas encore';
+  $('assistant').textContent = actif ? actif.nom + (d.charge ? ' (chargé)' : '') : 'pas installé';
+  $('assistant').style.color = actif ? 'var(--ok)' : '';
   $('modele').textContent = e.modele ? 'entraîné' : 'pas encore';
   $('modele').style.color = e.modele ? 'var(--ok)' : '';
 
@@ -206,6 +302,9 @@ async function rafraichir() {
     let texte = t.etape + '…';
     if (t.etape === 'Entraînement' && t.total) {
       texte = `Pas ${t.pas} sur ${t.total} · perte ${t.perte.toFixed(2)} · reste environ ${t.reste} min`;
+    } else if (t.etape === 'Téléchargement' && t.total) {
+      texte = `${(t.pas / 1000).toFixed(1)} Go sur ${(t.total / 1000).toFixed(1)} Go`.replace(/\./g, ',')
+        + (t.reste != null ? ` · reste environ ${t.reste} min` : '');
     }
     $('etat-tache').textContent = texte;
   } else {
@@ -221,14 +320,14 @@ async function rafraichir() {
       exp.append(fort);
     }
   }
-  const entraine = t.en_cours && t.etape === 'Entraînement' && t.total;
   $('barre').hidden = !t.en_cours;
-  if (entraine) $('barre').value = t.pas / t.total; else $('barre').removeAttribute('value');
+  if (t.en_cours && t.total) $('barre').value = t.pas / t.total; else $('barre').removeAttribute('value');
 
   for (const id of ['b-entrainer', 'b-diagnostic', 'b-chercher']) $(id).disabled = t.en_cours;
-  $('b-entrainer').textContent = e.modele ? "Continuer l'entraînement" : 'Entraîner le modèle';
+  $('b-entrainer').textContent = e.modele ? "Continuer l'entraînement du modèle maison" : 'Entraîner le modèle maison';
   $('b-arreter').hidden = !t.en_cours;
-  $('b-arreter').textContent = t.etape === 'Entraînement' ? 'Arrêter et sauvegarder' : 'Arrêter';
+  $('b-arreter').textContent = t.etape === 'Entraînement' ? 'Arrêter et sauvegarder'
+    : t.etape === 'Téléchargement' ? 'Mettre le téléchargement en pause' : 'Arrêter';
   if (!majEnCours) {
     $('bandeau').hidden = !e.maj;
     $('b-maj').disabled = t.en_cours;
@@ -239,13 +338,112 @@ async function rafraichir() {
   if (!generation) {
     $('b-generer').disabled = !e.modele;
     $('aide').textContent = e.modele ? 'Ctrl + Entrée pour lancer.'
-      : "Pas encore de modèle : cliquez sur « Entraîner le modèle » pour commencer.";
+      : "Pas encore de modèle maison : cliquez sur « Entraîner le modèle maison » pour commencer.";
   }
+  afficherModeles(d, t.en_cours);
+  if (!reponse) $('b-envoyer').disabled = !d.actif;
+  $('accueil-chat').hidden = !d.actif || $('fil-chat').querySelector('.message') !== null;
 
   const j = $('journal'), enBas = j.scrollTop + j.clientHeight >= j.scrollHeight - 30;
   const texte = e.journal.join('\n');
   if (j.textContent !== texte) { j.textContent = texte; if (enBas) j.scrollTop = j.scrollHeight; }
 }
+
+// ---------------------------------------------------------------- discussion
+
+// Affiche une réponse : les passages entre ``` deviennent des blocs de code.
+function rendre(el, texte) {
+  el.replaceChildren();
+  texte.split('```').forEach((part, i) => {
+    if (i % 2) {
+      const pre = document.createElement('pre'); pre.className = 'bloc';
+      pre.textContent = part.replace(/^[\w+#-]*\n/, '').replace(/\n$/, '');
+      el.append(pre);
+    } else if (part.trim()) {
+      const p = document.createElement('p'); p.textContent = part.trim(); el.append(p);
+    }
+  });
+}
+
+function ajouterMessage(role, texte) {
+  const m = document.createElement('div');
+  m.className = 'message ' + (role === 'user' ? 'moi' : 'ia');
+  if (role === 'user') m.textContent = texte; else rendre(m, texte);
+  $('fil-chat').append(m);
+  $('accueil-chat').hidden = true;
+  return m;
+}
+
+function enBasChat() { const f = $('fil-chat'); f.scrollTop = f.scrollHeight; }
+
+async function chargerDiscussion() {
+  const r = await (await fetch('/api/discussion')).json();
+  for (const m of r.messages) ajouterMessage(m.role, m.content);
+  enBasChat();
+}
+
+async function envoyer() {
+  if (reponse) { reponse.abort(); return; }
+  const texte = $('message').value.trim();
+  if (!texte || !etat || !etat.discussion.actif) return;
+  $('message').value = '';
+  ajouterMessage('user', texte);
+  const bulle = ajouterMessage('assistant', '');
+  const info = document.createElement('p'); info.className = 'info'; info.textContent = 'Un instant…';
+  bulle.append(info);
+  let pensee = null, corps = null, contenu = '';
+  enBasChat();
+
+  reponse = new AbortController();
+  $('b-envoyer').textContent = 'Arrêter';
+  const fil = $('fil-chat');
+  try {
+    const r = await fetch('/api/discussion/envoyer', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, signal: reponse.signal,
+      body: JSON.stringify({texte, reflexion: $('reflexion').checked}),
+    });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erreur || 'Erreur');
+    const lecteur = r.body.getReader(), dec = new TextDecoder();
+    let tampon = '';
+    for (;;) {
+      const {done, value} = await lecteur.read();
+      if (done) break;
+      tampon += dec.decode(value, {stream: true});
+      const lignes = tampon.split('\n'); tampon = lignes.pop();
+      const colle = fil.scrollTop + fil.clientHeight >= fil.scrollHeight - 60;
+      for (const ligne of lignes) {
+        if (!ligne) continue;
+        const ev = JSON.parse(ligne);
+        if (ev.t === 'info') { info.textContent = ev.d; continue; }
+        info.remove();
+        if (ev.t === 'reflexion') {
+          if (!pensee) {
+            pensee = document.createElement('details'); pensee.className = 'reflexion';
+            const s = document.createElement('summary'); s.textContent = 'Réflexion';
+            const c = document.createElement('div'); c.style.whiteSpace = 'pre-wrap';
+            pensee.append(s, c); bulle.append(pensee);
+          }
+          pensee.lastChild.textContent += ev.d;
+        } else if (ev.t === 'texte') {
+          if (!corps) { corps = document.createElement('div'); bulle.append(corps); }
+          contenu += ev.d; rendre(corps, contenu);
+        } else if (ev.t === 'erreur') {
+          const p = document.createElement('p'); p.className = 'erreur'; p.textContent = ev.d; bulle.append(p);
+        }
+      }
+      if (colle) enBasChat();
+    }
+  } catch (err) {
+    info.remove();
+    if (err.name !== 'AbortError') {
+      const p = document.createElement('p'); p.className = 'erreur'; p.textContent = err.message; bulle.append(p);
+    }
+  }
+  reponse = null;
+  $('b-envoyer').textContent = 'Envoyer';
+}
+
+// ------------------------------------------------------------ modèle maison
 
 async function generer() {
   if (generation) { generation.abort(); return; }
@@ -283,6 +481,17 @@ async function generer() {
   $('b-generer').textContent = 'Écrire la suite';
 }
 
+// ---------------------------------------------------------------- commandes
+
+function onglet(nom) {
+  for (const n of ['discussion', 'maison']) {
+    $('vue-' + n).hidden = n !== nom;
+    $('o-' + n).setAttribute('aria-selected', n === nom);
+  }
+}
+$('o-discussion').onclick = () => onglet('discussion');
+$('o-maison').onclick = () => onglet('maison');
+
 $('b-entrainer').onclick = () => lancer('entrainer');
 $('b-diagnostic').onclick = () => lancer('diagnostic');
 $('b-maj').onclick = async () => {
@@ -305,8 +514,19 @@ $('b-chercher').onclick = () => $('dlg-chercher').showModal();
 $('dlg-annuler').onclick = () => $('dlg-chercher').close();
 $('dlg-ok').onclick = () => { $('dlg-chercher').close(); lancer('chercher', $('sujet').value); };
 $('b-generer').onclick = generer;
+$('b-envoyer').onclick = envoyer;
+$('b-modeles').onclick = () => { voirModeles = !voirModeles; rafraichir(); };
+$('b-effacer').onclick = async () => {
+  if (reponse) return;
+  await api('/api/discussion/effacer');
+  $('fil-chat').querySelectorAll('.message').forEach(m => m.remove());
+  rafraichir();
+};
 $('tokens').oninput = e => $('v-tokens').textContent = e.target.value;
 $('temp').oninput = e => $('v-temp').textContent = e.target.value;
+$('message').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); envoyer(); }
+});
 $('prompt').addEventListener('keydown', e => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); generer(); }
   if (e.key === 'Tab') {  // une tabulation insère 4 espaces, comme dans un éditeur de code
@@ -316,6 +536,7 @@ $('prompt').addEventListener('keydown', e => {
   }
 });
 
+chargerDiscussion().catch(() => {});
 rafraichir();
 setInterval(rafraichir, 1000);
 </script>

@@ -16,15 +16,27 @@ paramètres et de données.
 **Windows** : double-cliquez sur `Lancer.bat`.
 
 Au premier lancement, tout s'installe tout seul (10 à 20 minutes). Ensuite
-le logiciel s'ouvre dans votre navigateur :
+le logiciel s'ouvre dans votre navigateur, avec deux onglets.
 
-- à gauche, les boutons : entraîner le modèle, savoir de quoi il a besoin,
-  chercher plus de code sur Internet, mettre à jour le logiciel ;
-- à droite, la zone où taper un début de code pour que le modèle écrive la suite.
+**Discussion** : un assistant qui comprend le français, écrit et corrige du
+code, et réfléchit avant de répondre. Il utilise un modèle ouvert déjà
+entraîné, à télécharger une fois depuis l'onglet :
 
-Commencez par « Entraîner le modèle » : le programme rassemble du code,
-choisit la taille adaptée à votre carte graphique et lance l'entraînement.
-Vous pouvez l'arrêter et le reprendre quand vous voulez.
+| Modèle | Téléchargement | Pour quelle machine |
+|---|---|---|
+| Qwen3.6 35B à experts | 15,8 Go | carte graphique de 8 Go et 16 Go de mémoire vive |
+| Qwen3.5 9B | 5,7 Go | carte graphique de 8 Go, plus rapide, moins capable |
+
+Le premier message charge le modèle en mémoire, ce qui prend une à plusieurs
+minutes. La discussion est conservée d'un lancement à l'autre.
+
+**Modèle maison** : le petit modèle entraîné de zéro. Vous tapez un début de
+code, il écrit la suite. Les boutons de gauche servent à l'entraîner, à savoir
+de quoi il a besoin et à lui chercher plus de code sur Internet. C'est un
+terrain d'apprentissage : il complète du code mais ne répond pas à des questions.
+
+L'entraînement et la discussion se partagent la carte graphique : on ne peut
+pas faire les deux en même temps.
 
 Tout tourne sur votre machine. Gardez la fenêtre noire ouverte pendant
 l'utilisation ; la fermer quitte le logiciel.
@@ -141,5 +153,6 @@ Changer de taille de modèle impose en revanche de repartir de zéro.
 | `chercher.py`   | Télécharge du code open source depuis GitHub                |
 | `Lancer.bat`, `lancer.sh` | Lancement en un clic                              |
 | `interface.py`, `interface.html` | L'interface graphique, dans le navigateur  |
-| `menu.py`       | Le même menu en mode texte (`python menu.py`)               |
+| `discussion.py` | Mode discussion : télécharge et lance un modèle ouvert      |
+| `menu.py`       | Menu en mode texte pour le modèle maison (`python menu.py`) |
 | `mise_a_jour.py` | Récupère la dernière version depuis GitHub                 |

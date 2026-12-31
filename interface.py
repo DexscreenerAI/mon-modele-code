@@ -7,6 +7,7 @@ Tout reste sur votre machine : le serveur n'écoute que sur 127.0.0.1.
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -17,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ICI)
+import discussion  # noqa: E402  (après le changement de dossier)
 STOP = os.path.join("checkpoints", "STOP")
 PROGRES = re.compile(r"pas\s+(\d+)/(\d+) \| perte ([\d.]+).*?reste ~(\d+) min")
 
@@ -84,6 +86,11 @@ def executer(nom, etapes):
     for etape, args in etapes:
         tache.update(etape=etape)
         journal.append(f"▶ {etape}")
+        if callable(args):  # étape interne (téléchargement), pas un programme séparé
+            code = args()
+            if code != 0 or tache.get("arret"):
+                break
+            continue
         processus = subprocess.Popen(
             [sys.executable, *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, encoding="utf-8", errors="replace", env=env)
@@ -108,7 +115,16 @@ def lancer(action, sujet=""):
             return "Une tâche est déjà en cours."
         a_donnees = os.path.exists("data/train.bin")
         garder = ["--garder-tokenizer"] if os.path.exists("data/tokenizer.json") else []
-        if action == "entrainer":
+        if action == "installer":
+            if sujet not in discussion.MODELES:
+                return "Modèle inconnu."
+
+            def progres(recu, total, reste):
+                tache.update(pas=int(recu / 1e6), total=int(total / 1e6), reste=None if reste is None else int(reste / 60))
+            etapes = [("Téléchargement", lambda: discussion.installer(
+                sujet, journal.append, progres, lambda: bool(tache.get("arret"))))]
+        elif action == "entrainer":
+            discussion.arreter_serveur()  # libère la carte graphique pour l'entraînement
             etapes = [] if a_donnees else [("Collecte du code", ["prepare.py"])]
             etapes.append(("Entraînement", ["train.py", "--continuer", "--taille", appareil["taille"]]))
         elif action == "chercher":
@@ -125,9 +141,11 @@ def lancer(action, sujet=""):
 
 
 def arreter():
-    if not tache["en_cours"] or processus is None:
+    if not tache["en_cours"]:
         return
     tache["arret"] = True
+    if processus is None:
+        return  # étape interne : elle s'arrête d'elle-même en voyant le drapeau
     if tache["etape"] == "Entraînement":
         os.makedirs("checkpoints", exist_ok=True)
         open(STOP, "w").close()  # train.py sauvegarde puis s'arrête de lui-même
@@ -180,6 +198,8 @@ class Serveur(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(data)
+        elif self.path == "/api/discussion":
+            self._json({"messages": discussion.lire_discussion()})
         elif self.path == "/api/etat":
             self._json({
                 "appareil": appareil["nom"], "gpu": appareil["gpu"], "taille": appareil["taille"],
@@ -187,6 +207,7 @@ class Serveur(BaseHTTPRequestHandler):
                 "modele": os.path.exists("checkpoints/meilleur.pt"),
                 "tache": {k: tache.get(k) for k in ("nom", "en_cours", "etape", "pas", "total", "perte", "reste")},
                 "journal": list(journal), "maj": maj["disponible"],
+                "discussion": discussion.etat(),
             })
         else:
             self.send_error(404)
@@ -207,12 +228,47 @@ class Serveur(BaseHTTPRequestHandler):
         elif self.path == "/api/arreter":
             arreter()
             self._json({})
+        elif self.path == "/api/discussion/effacer":
+            discussion.ecrire_discussion([])
+            self._json({})
+        elif self.path == "/api/discussion/choisir":
+            discussion.choisir(str(corps.get("modele")))
+            self._json({})
+        elif self.path == "/api/discussion/envoyer":
+            self.discuter(corps)
         elif self.path == "/api/maj":
             self._json(installer_maj())
         elif self.path == "/api/generer":
             self.generer(corps)
         else:
             self.send_error(404)
+
+    def discuter(self, corps):
+        texte = str(corps.get("texte", "")).strip()
+        if not texte:
+            return self._json({"erreur": "Message vide."}, 400)
+        if tache["en_cours"] and tache["etape"] == "Entraînement":
+            return self._json({"erreur": "L'entraînement utilise la carte graphique. "
+                                         "Arrêtez-le ou attendez sa fin pour discuter."}, 409)
+        if not verrou_gen.acquire(blocking=False):
+            return self._json({"erreur": "Une réponse est déjà en cours."}, 409)
+        try:
+            # Une ligne JSON par morceau de réponse, envoyée au fil de l'eau.
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            flux = discussion.repondre(texte, bool(corps.get("reflexion", True)))
+            try:
+                for genre, morceau in flux:
+                    self.wfile.write((json.dumps({"t": genre, "d": morceau}) + "\n").encode())
+                    self.wfile.flush()
+            finally:
+                flux.close()  # sauvegarde ce qui a été écrit, même si l'utilisateur a arrêté
+        except (BrokenPipeError, ConnectionError):
+            pass
+        finally:
+            verrou_gen.release()
 
     def generer(self, corps):
         import torch
@@ -248,6 +304,11 @@ class Serveur(BaseHTTPRequestHandler):
 
 
 def main():
+    # Une fermeture demandée par le système doit aussi arrêter le moteur de discussion.
+    for nom in ("SIGTERM", "SIGBREAK"):
+        if hasattr(signal, nom):
+            signal.signal(getattr(signal, nom), lambda *_: sys.exit(0))
+    discussion.nettoyer_ancien_moteur()
     if MAJ_ACTIVE:
         import mise_a_jour
         if mise_a_jour.main(timeout=15) == 2 and RELANCE_AUTO:
