@@ -72,10 +72,17 @@
     background: var(--bulle); border-radius: 14px; padding: 10px 14px; width: auto; max-width: min(720px, 85%);
     align-self: flex-end; margin-right: max(0px, calc((100% - 900px) / 2));
   }
-  .message.ia p { margin: 0 0 10px; }
-  .message.ia .bloc { margin: 0 0 10px; }
+  .message p { margin: 0 0 10px; }
+  .message .bloc { margin: 0 0 10px; }
+  .message.moi > :last-child { margin-bottom: 0; }
+  .message.moi .bloc { background: var(--carte); }
   .message.ia .erreur { color: var(--accent); }
   .message.ia .info { color: var(--discret); font-style: italic; }
+  .lancer { display: flex; align-items: center; gap: 12px; margin: -4px 0 10px; font-size: 13px; color: var(--discret); }
+  .lancer button { width: auto; padding: 5px 14px; font-size: 13px; }
+  .resultat { border-left: 3px solid var(--ok); }
+  .resultat.echec { border-left-color: var(--accent); }
+  .resultat-titre { font-size: 13px; color: var(--discret); margin: 0 0 4px; }
   details.reflexion { color: var(--discret); font-size: 13.5px; margin-bottom: 10px; border-left: 3px solid var(--bord); padding-left: 10px; }
   details.reflexion summary { cursor: pointer; }
   .saisie { border-top: 1px solid var(--bord); padding: 14px 32px 18px; }
@@ -216,7 +223,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-let etat = null, generation = null, majEnCours = false, reponse = null, voirModeles = false;
+let etat = null, generation = null, majEnCours = false, reponse = null, voirModeles = false, correctionsAuto = 0;
 
 async function api(chemin, corps) {
   const r = await fetch(chemin, {
@@ -351,14 +358,58 @@ async function rafraichir() {
 
 // ---------------------------------------------------------------- discussion
 
+// Lance un programme de l'assistant, affiche le résultat et, en cas d'erreur, demande une correction.
+async function lancerCode(code, zone, bouton) {
+  bouton.disabled = true; bouton.textContent = 'En cours…';
+  zone.querySelector('.resultat-zone')?.remove();
+  const r = await api('/api/executer', {code});
+  bouton.disabled = false; bouton.textContent = 'Relancer ce code';
+  const echec = r.expire || r.retour !== 0;
+  const boite = document.createElement('div'); boite.className = 'resultat-zone';
+  const titre = document.createElement('p'); titre.className = 'resultat-titre';
+  titre.textContent = r.erreur ? r.erreur
+    : r.expire ? `Arrêté après 30 secondes : le programme tournait encore.`
+    : echec ? `Le programme a échoué (${r.duree} s).` : `Le programme a fonctionné (${r.duree} s).`;
+  const pre = document.createElement('pre'); pre.className = 'bloc resultat' + (echec ? ' echec' : '');
+  pre.textContent = (r.sortie || '').trim() || '(rien affiché)';
+  boite.append(titre, pre); zone.after(boite);
+  const fil = $('fil-chat');
+  const message = 'J\'ai lancé ton code. ' + (r.expire ? 'Il tournait encore après 30 secondes et a été arrêté.'
+    : echec ? 'Il a échoué.' : 'Il a fonctionné.') + ' Voici ce qu\'il a affiché :\n```\n'
+    + ((r.sortie || '').trim() || '(rien)') + '\n```\n'
+    + (echec ? 'Corrige le programme et redonne-le en entier.' : '');
+  if (echec && !r.expire && correctionsAuto < 3 && !reponse) {
+    correctionsAuto++;
+    envoyer(message);  // l'erreur repart toute seule vers l'assistant, trois fois de suite au plus
+  } else if (!reponse) {
+    const lien = document.createElement('button'); lien.className = 'lien';
+    lien.textContent = "Envoyer ce résultat à l'assistant";
+    lien.onclick = () => { lien.remove(); envoyer(message); };
+    const l = document.createElement('div'); l.className = 'lancer'; l.append(lien); boite.append(l);
+  }
+  if (fil.scrollHeight - fil.scrollTop - fil.clientHeight < 400) enBasChat();
+}
+
 // Affiche une réponse : les passages entre ``` deviennent des blocs de code.
-function rendre(el, texte) {
+// Une fois la réponse terminée, les programmes Python reçoivent un bouton pour les lancer.
+function rendre(el, texte, termine) {
   el.replaceChildren();
-  texte.split('```').forEach((part, i) => {
+  const parts = texte.split('```');
+  parts.forEach((part, i) => {
     if (i % 2) {
+      const langage = (part.match(/^([\w+#-]*)\n/) || [])[1] || '';
+      const code = part.replace(/^[\w+#-]*\n/, '').replace(/\n$/, '');
       const pre = document.createElement('pre'); pre.className = 'bloc';
-      pre.textContent = part.replace(/^[\w+#-]*\n/, '').replace(/\n$/, '');
+      pre.textContent = code;
       el.append(pre);
+      if (termine && i < parts.length - 1 && /^(python|py|python3)$/i.test(langage) && code.trim()) {
+        const zone = document.createElement('div'); zone.className = 'lancer';
+        const b = document.createElement('button'); b.textContent = 'Lancer ce code';
+        b.onclick = () => lancerCode(code, zone, b);
+        const note = document.createElement('span');
+        note.textContent = "S'exécute sur votre PC, 30 secondes au plus. Lisez-le avant de le lancer.";
+        zone.append(b, note); el.append(zone);
+      }
     } else if (part.trim()) {
       const p = document.createElement('p'); p.textContent = part.trim(); el.append(p);
     }
@@ -368,7 +419,7 @@ function rendre(el, texte) {
 function ajouterMessage(role, texte) {
   const m = document.createElement('div');
   m.className = 'message ' + (role === 'user' ? 'moi' : 'ia');
-  if (role === 'user') m.textContent = texte; else rendre(m, texte);
+  rendre(m, texte, role !== 'user');  // pas de bouton « Lancer » sur vos propres messages
   $('fil-chat').append(m);
   $('accueil-chat').hidden = true;
   return m;
@@ -382,11 +433,12 @@ async function chargerDiscussion() {
   enBasChat();
 }
 
-async function envoyer() {
-  if (reponse) { reponse.abort(); return; }
-  const texte = $('message').value.trim();
+async function envoyer(force) {
+  const auto = typeof force === 'string';
+  if (reponse) { if (!auto) reponse.abort(); return; }
+  const texte = auto ? force : $('message').value.trim();
   if (!texte || !etat || !etat.discussion.actif) return;
-  $('message').value = '';
+  if (!auto) { $('message').value = ''; correctionsAuto = 0; }
   ajouterMessage('user', texte);
   const bulle = ajouterMessage('assistant', '');
   const info = document.createElement('p'); info.className = 'info'; info.textContent = 'Un instant…';
@@ -439,6 +491,7 @@ async function envoyer() {
       const p = document.createElement('p'); p.className = 'erreur'; p.textContent = err.message; bulle.append(p);
     }
   }
+  if (corps) rendre(corps, contenu, true);  // réponse terminée : les boutons « Lancer » apparaissent
   reponse = null;
   $('b-envoyer').textContent = 'Envoyer';
 }
@@ -514,7 +567,7 @@ $('b-chercher').onclick = () => $('dlg-chercher').showModal();
 $('dlg-annuler').onclick = () => $('dlg-chercher').close();
 $('dlg-ok').onclick = () => { $('dlg-chercher').close(); lancer('chercher', $('sujet').value); };
 $('b-generer').onclick = generer;
-$('b-envoyer').onclick = envoyer;
+$('b-envoyer').onclick = () => envoyer();
 $('b-modeles').onclick = () => { voirModeles = !voirModeles; rafraichir(); };
 $('b-effacer').onclick = async () => {
   if (reponse) return;

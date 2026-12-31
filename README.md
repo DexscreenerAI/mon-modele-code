@@ -27,6 +27,11 @@ entraîné, à télécharger une fois depuis l'onglet :
 | Qwen3.6 35B à experts | 15,8 Go | carte graphique de 8 Go et 16 Go de mémoire vive |
 | Qwen3.5 9B | 5,7 Go | carte graphique de 8 Go, plus rapide, moins capable |
 
+Sous chaque programme Python écrit par l'assistant, un bouton « Lancer ce
+code » l'exécute dans le dossier `espace/` (30 secondes au plus) et affiche le
+résultat. En cas d'erreur, celle-ci est renvoyée à l'assistant, qui corrige.
+Le programme tourne sur votre PC avec vos droits : lisez-le avant de le lancer.
+
 Le premier message charge le modèle en mémoire, ce qui prend une à plusieurs
 minutes. La discussion est conservée d'un lancement à l'autre.
 

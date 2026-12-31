@@ -234,6 +234,11 @@ class Serveur(BaseHTTPRequestHandler):
         elif self.path == "/api/discussion/choisir":
             discussion.choisir(str(corps.get("modele")))
             self._json({})
+        elif self.path == "/api/executer":
+            code = str(corps.get("code", ""))
+            if not code.strip():
+                return self._json({"erreur": "Code vide."}, 400)
+            self._json(discussion.executer(code))
         elif self.path == "/api/discussion/envoyer":
             self.discuter(corps)
         elif self.path == "/api/maj":

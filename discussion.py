@@ -34,8 +34,14 @@ BUDGET_HISTORIQUE = 14000  # caractères d'historique renvoyés au modèle à ch
 CONSIGNE = (
     "Tu es un assistant de programmation qui tourne sur l'ordinateur de l'utilisateur. "
     "Réponds en français, de façon claire et directe. Quand tu donnes du code, mets-le dans "
-    "un bloc de code et explique brièvement ce qu'il fait. Si tu n'es pas sûr, dis-le."
+    "un bloc de code et explique brièvement ce qu'il fait. Si tu n'es pas sûr, dis-le. "
+    "L'utilisateur peut lancer ton code Python d'un clic et te renvoyer le résultat : donne donc "
+    "un programme complet dans un seul bloc ```python, qui fonctionne sans saisie au clavier et "
+    "affiche ses résultats avec print. Quand on te renvoie une erreur, corrige et redonne le "
+    "programme en entier."
 )
+DOSSIER_ESPACE = os.path.join(ICI, "espace")  # dossier de travail où s'exécute le code de l'assistant
+DUREE_MAX = 30                                # secondes accordées à un programme
 
 MODELES = {
     "experts35": {
@@ -346,6 +352,33 @@ def demarrer_serveur(ident, info=lambda _: None):
         time.sleep(1)
     arreter_serveur()
     raise OSError("Le chargement du modèle a pris plus de 15 minutes ; abandon.")
+
+
+# ---------------------------------------------------------------- exécution
+
+def executer(code):
+    """Lance un programme Python écrit par l'assistant, dans le dossier espace/, avec une limite de temps.
+
+    Ce n'est pas un bac à sable : le programme tourne avec vos droits. C'est pourquoi
+    l'interface ne le lance jamais sans un clic de l'utilisateur sur le code affiché.
+    """
+    os.makedirs(DOSSIER_ESPACE, exist_ok=True)
+    chemin = os.path.join(DOSSIER_ESPACE, "essai.py")
+    with open(chemin, "w", encoding="utf-8") as f:
+        f.write(code)
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+    debut = time.time()
+    try:
+        r = subprocess.run([sys.executable, "essai.py"], cwd=DOSSIER_ESPACE, env=env,
+                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           timeout=DUREE_MAX)
+        sortie, retour, expire = r.stdout, r.returncode, False
+    except subprocess.TimeoutExpired as e:
+        sortie, retour, expire = e.stdout or b"", None, True
+    sortie = sortie.decode("utf-8", errors="replace")
+    if len(sortie) > 4000:  # on garde le début et la fin, là où se trouvent les erreurs
+        sortie = sortie[:1500] + "\n[… sortie raccourcie …]\n" + sortie[-2500:]
+    return {"sortie": sortie, "retour": retour, "expire": expire, "duree": round(time.time() - debut, 1)}
 
 
 # --------------------------------------------------------------- discussion
