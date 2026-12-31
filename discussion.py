@@ -173,10 +173,11 @@ def choisir_fichiers_moteur(noms):
         if a_nvidia():
             # CUDA 12 : compatible avec le plus de pilotes, y compris les cartes récentes.
             principal = premier(r"-bin-win-cuda-12[.\d]*-x64\.zip$") or premier(r"-bin-win-cuda-[.\d]+-x64\.zip$")
-            if principal:
-                version = re.search(r"cuda-([.\d]+)-x64", principal)[1]
-                runtime = next((n for n in noms if n == f"cudart-llama-bin-win-cuda-{version}-x64.zip"), None)
-                return [n for n in (principal, runtime) if n]
+            if not principal:
+                return []  # version sans fichiers pour carte NVIDIA : on en cherchera une autre
+            version = re.search(r"cuda-([.\d]+)-x64", principal)[1]
+            runtime = next((n for n in noms if n == f"cudart-llama-bin-win-cuda-{version}-x64.zip"), None)
+            return [principal, runtime] if runtime else []
         return [premier(r"-bin-win-cpu-x64\.zip$")]
     if sys.platform == "darwin":
         return [premier(r"-bin-macos-arm64\.tar\.gz$")]
@@ -206,13 +207,19 @@ def installer_moteur(dire, progres, arret):
     if chemin_moteur():
         return
     dire("Recherche de la dernière version du moteur llama.cpp…")
-    req = urllib.request.Request("https://api.github.com/repos/ggml-org/llama.cpp/releases/latest",
+    # La toute dernière version est parfois encore en cours de publication, sans ses fichiers :
+    # on parcourt les versions récentes et on prend la première qui est complète.
+    req = urllib.request.Request("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=15",
                                  headers=dict(UA, Accept="application/vnd.github+json"))
-    version = json.loads(urllib.request.urlopen(req, timeout=30).read())
-    liens = {a["name"]: a["browser_download_url"] for a in version["assets"]}
-    fichiers = [n for n in choisir_fichiers_moteur(list(liens)) if n]
-    if not fichiers:
-        raise OSError("Aucune version du moteur ne correspond à cette machine.")
+    version, fichiers, liens = None, [], {}
+    for candidate in json.loads(urllib.request.urlopen(req, timeout=30).read()):
+        liens = {a["name"]: a["browser_download_url"] for a in candidate.get("assets", [])}
+        choix = choisir_fichiers_moteur(list(liens))
+        if choix and all(choix):
+            version, fichiers = candidate, choix
+            break
+    if not version:
+        raise OSError("Aucune version récente du moteur ne correspond à cette machine. Réessayez dans une heure.")
     os.makedirs(DOSSIER_MOTEUR, exist_ok=True)
     for nom in fichiers:
         dire(f"Téléchargement du moteur : {nom}")
