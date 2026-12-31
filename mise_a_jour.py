@@ -12,7 +12,7 @@ import zipfile
 
 DEPOT = "DexscreenerAI/mon-modele-code"
 URL = f"https://codeload.github.com/{DEPOT}/zip/refs/heads/main"
-EXTENSIONS = (".py", ".bat", ".sh", ".md", ".txt")
+EXTENSIONS = (".py", ".bat", ".sh", ".md", ".txt", ".html")
 ICI = os.path.dirname(os.path.abspath(__file__))
 
 

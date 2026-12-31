@@ -33,6 +33,8 @@ def main():
     ap.add_argument("--eval-batches", type=int, default=50)
     ap.add_argument("--reprendre", action="store_true")
     ap.add_argument("--ajouter", type=int, default=0, help="avec --reprendre : pas supplémentaires à effectuer")
+    ap.add_argument("--continuer", action="store_true",
+                    help="automatique : reprend un entraînement interrompu, ou ajoute 10 000 pas s'il est fini")
     ap.add_argument("--compile", action="store_true", help="torch.compile : plus rapide après un démarrage lent")
     ap.add_argument("--device", default=None)
     args = ap.parse_args()
@@ -57,7 +59,12 @@ def main():
     ckpt_path = os.path.join(args.out, "dernier.pt")
     best_path = os.path.join(args.out, "meilleur.pt")
     os.makedirs(args.out, exist_ok=True)
+    stop_path = os.path.join(args.out, "STOP")  # créer ce fichier arrête proprement l'entraînement
+    if os.path.exists(stop_path):
+        os.remove(stop_path)
     step, best_val, history, start = 0, float("inf"), [], 0
+    if args.continuer and os.path.exists(ckpt_path):
+        args.reprendre = True
     if args.ajouter and not args.reprendre:
         ap.error("--ajouter s'utilise avec --reprendre")
 
@@ -69,6 +76,8 @@ def main():
         step, best_val, history = ckpt["step"], ckpt["best_val"], ckpt.get("history", [])
         if ckpt["config"]["vocab_size"] != vocab_size:
             raise SystemExit("Le tokenizer a changé depuis l'entraînement : relancez prepare.py avec --garder-tokenizer.")
+        if args.continuer and not args.ajouter and step >= ckpt.get("pas", args.pas):
+            args.ajouter = 10_000
         if args.ajouter:
             # Nouvelle phase : on repart d'un taux d'apprentissage plus doux,
             # et la validation est remesurée (les données ont pu changer).
@@ -147,6 +156,9 @@ def main():
             scaler.update()
             opt.zero_grad(set_to_none=True)
             step += 1
+            if os.path.exists(stop_path):
+                os.remove(stop_path)
+                raise KeyboardInterrupt
 
             running = loss.item() if running is None else 0.95 * running + 0.05 * loss.item()
             if step % 50 == 0:
@@ -168,7 +180,7 @@ def main():
                 t0 = time.time()
     except KeyboardInterrupt:
         save(ckpt_path)
-        print(f"\nInterrompu au pas {step}. Checkpoint sauvegardé : relancez avec --reprendre.")
+        print(f"\nInterrompu au pas {step}. Checkpoint sauvegardé : relancez pour continuer.")
         return
     print(f"Entraînement terminé. Meilleur modèle : {best_path}")
     print("Pour savoir quoi faire ensuite : python diagnostic.py")

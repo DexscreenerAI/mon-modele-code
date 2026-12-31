@@ -15,24 +15,23 @@ paramètres et de données.
 
 **Windows** : double-cliquez sur `Lancer.bat`.
 
-Au premier lancement, tout s'installe tout seul (10 à 20 minutes). Ensuite un
-menu s'ouvre : tapez un numéro, puis Entrée.
+Au premier lancement, tout s'installe tout seul (10 à 20 minutes). Ensuite
+le logiciel s'ouvre dans votre navigateur :
 
-```
-1. Entraîner le modèle
-2. Lui faire écrire du code
-3. De quoi a-t-il besoin ?
-4. Chercher plus de code sur Internet
-5. Mettre à jour le logiciel
-6. Quitter
-```
+- à gauche, les boutons : entraîner le modèle, savoir de quoi il a besoin,
+  chercher plus de code sur Internet, mettre à jour le logiciel ;
+- à droite, la zone où taper un début de code pour que le modèle écrive la suite.
 
-Commencez par 1 : le programme rassemble du code, choisit la taille de modèle
-adaptée à votre carte graphique et lance l'entraînement.
+Commencez par « Entraîner le modèle » : le programme rassemble du code,
+choisit la taille adaptée à votre carte graphique et lance l'entraînement.
+Vous pouvez l'arrêter et le reprendre quand vous voulez.
+
+Tout tourne sur votre machine. Gardez la fenêtre noire ouverte pendant
+l'utilisation ; la fermer quitte le logiciel.
 
 **Linux / Mac** : `./lancer.sh`
 
-**Mettre à jour** : choisissez 5 dans le menu. Le logiciel télécharge la
+**Mettre à jour** : cliquez sur « Mettre à jour le logiciel ». Il télécharge la
 dernière version depuis GitHub ; votre modèle entraîné et vos données ne sont
 pas touchés.
 
@@ -139,5 +138,7 @@ Changer de taille de modèle impose en revanche de repartir de zéro.
 | `generate.py`   | Complétion de code                                          |
 | `diagnostic.py` | Dit ce dont le modèle a besoin                              |
 | `chercher.py`   | Télécharge du code open source depuis GitHub                |
-| `Lancer.bat`, `lancer.sh`, `menu.py` | Lancement en un clic et menu           |
+| `Lancer.bat`, `lancer.sh` | Lancement en un clic                              |
+| `interface.py`, `interface.html` | L'interface graphique, dans le navigateur  |
+| `menu.py`       | Le même menu en mode texte (`python menu.py`)               |
 | `mise_a_jour.py` | Récupère la dernière version depuis GitHub                 |

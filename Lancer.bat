@@ -40,7 +40,7 @@ echo.
 echo.
 
 :lancer
-".venv\Scripts\python.exe" menu.py
+".venv\Scripts\python.exe" interface.py
 exit /b
 
 :erreur

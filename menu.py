@@ -31,12 +31,10 @@ def entrainer():
     if not os.path.exists("data/train.bin"):
         print("\nPremière fois : je rassemble d'abord du code pour apprendre…")
         run("prepare.py")
-    if os.path.exists("checkpoints/dernier.pt"):
-        run("train.py", "--reprendre", "--ajouter", "10000")
-    else:
-        taille = taille_conseillee()
+    taille = taille_conseillee()
+    if not os.path.exists("checkpoints/dernier.pt"):
         print(f"\nTaille choisie pour votre machine : {taille}")
-        run("train.py", "--taille", taille)
+    run("train.py", "--continuer", "--taille", taille)
 
 
 def chercher():

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon modèle d'IA pour coder</title>
+<style>
+  :root {
+    --fond: #f6f5f1; --carte: #ffffff; --bord: #e2dfd6; --texte: #1f1e1b; --discret: #6d6a61;
+    --accent: #b4532a; --accent-texte: #ffffff; --code: #f0eee8; --ok: #2f7d4f; --genere: #1c5fa8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fond: #1b1a18; --carte: #252421; --bord: #3a3833; --texte: #ecebe6; --discret: #a09c91;
+      --accent: #d9774a; --accent-texte: #1b1a18; --code: #1f1e1c; --ok: #6cc08d; --genere: #86b8ef;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--fond); color: var(--texte);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: grid; grid-template-columns: 330px 1fr; min-height: 0;
+  }
+  aside {
+    border-right: 1px solid var(--bord); padding: 20px; display: flex; flex-direction: column;
+    gap: 16px; min-height: 0; overflow-y: auto;
+  }
+  h1 { font-size: 18px; margin: 0; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--discret); margin: 0 0 8px; }
+  .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 14px; }
+  .ligne { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 2px 0; }
+  .ligne span:first-child { color: var(--discret); }
+  .ligne span:last-child { text-align: right; }
+  button {
+    font: inherit; border-radius: 8px; border: 1px solid var(--bord); background: var(--carte);
+    color: var(--texte); padding: 9px 12px; cursor: pointer; width: 100%; text-align: left;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.principal { background: var(--accent); color: var(--accent-texte); border-color: var(--accent); font-weight: 600; }
+  .boutons { display: grid; gap: 8px; }
+  progress { width: 100%; height: 8px; accent-color: var(--accent); margin-top: 8px; }
+  #etat-tache { font-size: 14px; }
+  #journal {
+    flex: 1; min-height: 140px; margin: 0; padding: 10px; overflow: auto; background: var(--code);
+    border: 1px solid var(--bord); border-radius: 8px; font: 12px/1.45 ui-monospace, Consolas, monospace;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  main { display: flex; flex-direction: column; min-height: 0; height: 100vh; }
+  #fil { flex: 1; overflow-y: auto; padding: 24px 32px; display: flex; flex-direction: column; gap: 16px; }
+  .accueil { margin: auto; max-width: 520px; text-align: center; color: var(--discret); }
+  .accueil strong { color: var(--texte); font-size: 20px; display: block; margin-bottom: 8px; }
+  .bloc {
+    background: var(--code); border: 1px solid var(--bord); border-radius: 10px; padding: 14px 16px; margin: 0;
+    font: 13.5px/1.55 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
+    max-width: 900px; width: 100%; align-self: center;
+  }
+  .bloc .suite { color: var(--genere); }
+  .saisie { border-top: 1px solid var(--bord); padding: 14px 32px 18px; }
+  .saisie-interne { max-width: 900px; margin: 0 auto; }
+  textarea {
+    width: 100%; min-height: 84px; resize: vertical; border-radius: 10px; border: 1px solid var(--bord);
+    background: var(--carte); color: var(--texte); padding: 12px;
+    font: 13.5px/1.5 ui-monospace, Consolas, monospace; tab-size: 4;
+  }
+  textarea:focus, input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .reglages { display: flex; align-items: center; gap: 18px; margin-top: 10px; flex-wrap: wrap; font-size: 13px; color: var(--discret); }
+  .reglages label { display: flex; align-items: center; gap: 8px; }
+  .reglages input[type=range] { accent-color: var(--accent); width: 120px; }
+  .reglages button { width: auto; margin-left: auto; padding: 9px 22px; }
+  .note { font-size: 12.5px; color: var(--discret); margin: 0; }
+  dialog { border: 1px solid var(--bord); border-radius: 12px; background: var(--carte); color: var(--texte); padding: 20px; width: 380px; max-width: 90vw; }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  dialog input { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid var(--bord); background: var(--fond); color: var(--texte); font: inherit; margin: 10px 0 14px; }
+  dialog .boutons { grid-template-columns: 1fr 1fr; }
+  dialog button { text-align: center; }
+  @media (max-width: 800px) {
+    body { grid-template-columns: 1fr; }
+    aside { border-right: 0; border-bottom: 1px solid var(--bord); }
+    main { height: auto; min-height: 70vh; }
+  }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Mon modèle d'IA pour coder</h1>
+
+  <div class="carte">
+    <h2>État</h2>
+    <div class="ligne"><span>Machine</span><span id="appareil">…</span></div>
+    <div class="ligne"><span>Données</span><span id="donnees">…</span></div>
+    <div class="ligne"><span>Modèle</span><span id="modele">…</span></div>
+  </div>
+
+  <div class="carte">
+    <h2>Entraînement</h2>
+    <div id="etat-tache">Rien en cours.</div>
+    <progress id="barre" max="1" value="0" hidden></progress>
+  </div>
+
+  <div class="boutons">
+    <button class="principal" id="b-entrainer">Entraîner le modèle</button>
+    <button id="b-arreter" hidden>Arrêter et sauvegarder</button>
+    <button id="b-diagnostic">De quoi a-t-il besoin ?</button>
+    <button id="b-chercher">Chercher plus de code sur Internet</button>
+    <button id="b-maj">Mettre à jour le logiciel</button>
+  </div>
+
+  <h2 style="margin:4px 0 -8px">Journal</h2>
+  <pre id="journal" aria-live="polite"></pre>
+</aside>
+
+<main>
+  <div id="fil">
+    <div class="accueil" id="accueil">
+      <strong>Faites écrire du code à votre modèle</strong>
+      Tapez un début de code ci-dessous, il écrit la suite.
+      Ce modèle complète du code ; il ne répond pas à des questions.
+    </div>
+  </div>
+  <div class="saisie">
+    <div class="saisie-interne">
+      <textarea id="prompt" placeholder="def fibonacci(n):" spellcheck="false"></textarea>
+      <div class="reglages">
+        <label>Longueur <input type="range" id="tokens" min="50" max="800" step="50" value="200"><span id="v-tokens">200</span></label>
+        <label>Créativité <input type="range" id="temp" min="0" max="1.5" step="0.1" value="0.7"><span id="v-temp">0.7</span></label>
+        <button class="principal" id="b-generer">Écrire la suite</button>
+      </div>
+      <p class="note" id="aide">Ctrl + Entrée pour lancer.</p>
+    </div>
+  </div>
+</main>
+
+<dialog id="dlg-chercher">
+  <strong>Chercher du code sur Internet</strong>
+  <p class="note">Télécharge des projets libres depuis GitHub pour que le modèle apprenne dessus. Un thème en anglais (web, game, data…) ou vide pour du code varié.</p>
+  <input id="sujet" placeholder="Thème (facultatif)" maxlength="60">
+  <div class="boutons">
+    <button id="dlg-annuler">Annuler</button>
+    <button class="principal" id="dlg-ok">Chercher</button>
+  </div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+let etat = null, generation = null;
+
+async function api(chemin, corps) {
+  const r = await fetch(chemin, {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corps || {}),
+  });
+  return r.json().catch(() => ({}));
+}
+
+async function lancer(action, sujet) {
+  const r = await api('/api/lancer', {action, sujet});
+  if (r.erreur) alert(r.erreur);
+  rafraichir();
+}
+
+async function rafraichir() {
+  let e;
+  try { e = await (await fetch('/api/etat')).json(); }
+  catch { $('etat-tache').textContent = 'Logiciel fermé. Relancez-le pour continuer.'; return; }
+  etat = e;
+  const t = e.tache;
+  $('appareil').textContent = e.appareil;
+  $('donnees').textContent = e.donnees ? 'prêtes' : 'pas encore';
+  $('modele').textContent = e.modele ? 'entraîné' : 'pas encore';
+  $('modele').style.color = e.modele ? 'var(--ok)' : '';
+
+  if (t.en_cours) {
+    let texte = t.etape + '…';
+    if (t.etape === 'Entraînement' && t.total) {
+      texte = `Pas ${t.pas} sur ${t.total} · perte ${t.perte.toFixed(2)} · reste environ ${t.reste} min`;
+    }
+    $('etat-tache').textContent = texte;
+  } else {
+    $('etat-tache').textContent = 'Rien en cours.';
+  }
+  const entraine = t.en_cours && t.etape === 'Entraînement' && t.total;
+  $('barre').hidden = !t.en_cours;
+  if (entraine) $('barre').value = t.pas / t.total; else $('barre').removeAttribute('value');
+
+  for (const id of ['b-entrainer', 'b-diagnostic', 'b-chercher', 'b-maj']) $(id).disabled = t.en_cours;
+  $('b-entrainer').textContent = e.modele ? "Continuer l'entraînement" : 'Entraîner le modèle';
+  $('b-arreter').hidden = !t.en_cours;
+  $('b-arreter').textContent = t.etape === 'Entraînement' ? 'Arrêter et sauvegarder' : 'Arrêter';
+  if (!generation) {
+    $('b-generer').disabled = !e.modele;
+    $('aide').textContent = e.modele ? 'Ctrl + Entrée pour lancer.'
+      : "Pas encore de modèle : cliquez sur « Entraîner le modèle » pour commencer.";
+  }
+
+  const j = $('journal'), enBas = j.scrollTop + j.clientHeight >= j.scrollHeight - 30;
+  const texte = e.journal.join('\n');
+  if (j.textContent !== texte) { j.textContent = texte; if (enBas) j.scrollTop = j.scrollHeight; }
+}
+
+async function generer() {
+  if (generation) { generation.abort(); return; }
+  const prompt = $('prompt').value;
+  if (!prompt.trim() || !etat || !etat.modele) return;
+  $('accueil')?.remove();
+  const bloc = document.createElement('pre'); bloc.className = 'bloc';
+  const debut = document.createElement('span'); debut.textContent = prompt;
+  const suite = document.createElement('span'); suite.className = 'suite';
+  bloc.append(debut, suite); $('fil').append(bloc);
+  const fil = $('fil'); fil.scrollTop = fil.scrollHeight;
+
+  generation = new AbortController();
+  $('b-generer').textContent = 'Arrêter';
+  try {
+    const r = await fetch('/api/generer', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, signal: generation.signal,
+      body: JSON.stringify({prompt, tokens: +$('tokens').value, temperature: +$('temp').value}),
+    });
+    if (!r.ok) { suite.textContent = '\n[' + ((await r.json()).erreur || 'Erreur') + ']'; }
+    else {
+      const lecteur = r.body.getReader(), dec = new TextDecoder();
+      for (;;) {
+        const {done, value} = await lecteur.read();
+        if (done) break;
+        const colle = fil.scrollTop + fil.clientHeight >= fil.scrollHeight - 40;
+        suite.textContent += dec.decode(value, {stream: true});
+        if (colle) fil.scrollTop = fil.scrollHeight;
+      }
+    }
+  } catch (err) {
+    if (err.name !== 'AbortError') suite.textContent += '\n[Connexion interrompue]';
+  }
+  generation = null;
+  $('b-generer').textContent = 'Écrire la suite';
+}
+
+$('b-entrainer').onclick = () => lancer('entrainer');
+$('b-diagnostic').onclick = () => lancer('diagnostic');
+$('b-maj').onclick = () => lancer('maj');
+$('b-arreter').onclick = () => api('/api/arreter').then(rafraichir);
+$('b-chercher').onclick = () => $('dlg-chercher').showModal();
+$('dlg-annuler').onclick = () => $('dlg-chercher').close();
+$('dlg-ok').onclick = () => { $('dlg-chercher').close(); lancer('chercher', $('sujet').value); };
+$('b-generer').onclick = generer;
+$('tokens').oninput = e => $('v-tokens').textContent = e.target.value;
+$('temp').oninput = e => $('v-temp').textContent = e.target.value;
+$('prompt').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); generer(); }
+  if (e.key === 'Tab') {  // une tabulation insère 4 espaces, comme dans un éditeur de code
+    e.preventDefault();
+    const t = e.target, d = t.selectionStart;
+    t.setRangeText('    ', d, t.selectionEnd, 'end');
+  }
+});
+
+rafraichir();
+setInterval(rafraichir, 1000);
+</script>
+</body>
+</html>
