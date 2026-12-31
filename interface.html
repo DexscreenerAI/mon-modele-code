@@ -70,6 +70,8 @@
   .reglages input[type=range] { accent-color: var(--accent); width: 120px; }
   .reglages button { width: auto; margin-left: auto; padding: 9px 22px; }
   .note { font-size: 12.5px; color: var(--discret); margin: 0; }
+  #explication { margin-top: 10px; }
+  #explication strong { color: var(--texte); }
   #bandeau {
     background: var(--accent); color: var(--accent-texte); padding: 10px 32px; display: flex;
     align-items: center; gap: 16px; font-weight: 600;
@@ -103,6 +105,7 @@
     <h2>Entraînement</h2>
     <div id="etat-tache">Rien en cours.</div>
     <progress id="barre" max="1" value="0" hidden></progress>
+    <p class="note" id="explication" hidden></p>
   </div>
 
   <div class="boutons">
@@ -162,6 +165,22 @@ async function api(chemin, corps) {
   return r.json().catch(() => ({}));
 }
 
+// Ce que fait le logiciel à chaque étape, en clair.
+const EXPLICATIONS = {
+  'Collecte du code': "Je rassemble les fichiers de code Python déjà présents sur votre PC, puis je les découpe en petits morceaux que le modèle peut lire. Rien n'est téléchargé. Comptez quelques minutes.",
+  'Entraînement': "Le modèle lit du code et essaie de deviner la suite, des milliers de fois. La « perte » mesure ses erreurs : plus elle baisse, mieux il devine. Toutes les 500 étapes, il passe un contrôle (« validation ») et son meilleur état est sauvegardé.",
+  'Recherche de code sur GitHub': "Je télécharge des projets libres depuis GitHub pour donner plus de code à lire au modèle.",
+  'Préparation du nouveau code': "Je découpe le nouveau code en petits morceaux que le modèle peut lire.",
+  'Diagnostic': "J'examine l'état du modèle pour dire ce qui l'aiderait le plus à progresser. Le résultat s'affiche dans le journal.",
+};
+
+function niveau(perte) {  // repère approximatif, pour situer la progression
+  if (perte > 6) return "Niveau : tout début, il écrit presque au hasard.";
+  if (perte > 4) return "Niveau : il reconnaît les mots du code, pas encore leur ordre.";
+  if (perte > 3) return "Niveau : il écrit du code à l'allure correcte.";
+  return "Niveau : il maîtrise les formes courantes du code.";
+}
+
 async function lancer(action, sujet) {
   const r = await api('/api/lancer', {action, sujet});
   if (r.erreur) alert(r.erreur);
@@ -191,6 +210,16 @@ async function rafraichir() {
     $('etat-tache').textContent = texte;
   } else {
     $('etat-tache').textContent = 'Rien en cours.';
+  }
+  const exp = $('explication');
+  exp.hidden = !t.en_cours;
+  if (t.en_cours) {
+    exp.textContent = EXPLICATIONS[t.etape] || '';
+    if (t.etape === 'Entraînement' && t.perte != null) {
+      const fort = document.createElement('strong');
+      fort.textContent = ' ' + niveau(t.perte);
+      exp.append(fort);
+    }
   }
   const entraine = t.en_cours && t.etape === 'Entraînement' && t.total;
   $('barre').hidden = !t.en_cours;
