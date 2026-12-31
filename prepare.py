@@ -63,6 +63,8 @@ def main():
     ap.add_argument("--vocab-size", type=int, default=8192)
     ap.add_argument("--max-file-bytes", type=int, default=200_000)
     ap.add_argument("--out", default="data")
+    ap.add_argument("--tokenizer-sample-mb", type=int, default=30,
+                    help="quantité de code (Mo) utilisée pour apprendre le vocabulaire")
     ap.add_argument("--garder-tokenizer", action="store_true",
                     help="réutilise le tokenizer existant (obligatoire pour continuer d'entraîner un modèle)")
     args = ap.parse_args()
@@ -99,19 +101,34 @@ def main():
             initial_alphabet=pre_tokenizers.ByteLevel.alphabet(),
             show_progress=False,
         )
-        print("Entraînement du tokenizer…")
-        tok.train_from_iterator(train, trainer)
+        # Un échantillon suffit pour apprendre le vocabulaire, et économise la mémoire.
+        echantillon, taille = [], 0
+        for text in train:
+            echantillon.append(text)
+            taille += len(text)
+            if taille > args.tokenizer_sample_mb * 1_000_000:
+                break
+        print(f"Entraînement du tokenizer sur {taille / 1e6:.0f} Mo de code…")
+        tok.train_from_iterator(echantillon, trainer)
+        del echantillon
 
     os.makedirs(args.out, exist_ok=True)
     tok.save(tok_path)
     eot = tok.token_to_id(EOT)
     for name, split in (("train", train), ("val", val)):
-        ids = []
-        for enc in tok.encode_batch(split):
-            ids.extend(enc.ids)
-            ids.append(eot)
-        np.array(ids, dtype=np.uint16).tofile(os.path.join(args.out, f"{name}.bin"))
-        print(f"{name}: {len(ids) / 1e6:.2f} M tokens")
+        # Encodage par petits paquets, écrits au fur et à mesure : la mémoire reste basse.
+        total = 0
+        with open(os.path.join(args.out, f"{name}.bin"), "wb") as f:
+            for i in range(0, len(split), 100):
+                ids = []
+                for enc in tok.encode_batch(split[i:i + 100]):
+                    ids.extend(enc.ids)
+                    ids.append(eot)
+                np.array(ids, dtype=np.uint16).tofile(f)
+                total += len(ids)
+                if name == "train" and i % 2000 == 0:
+                    print(f"Encodage : {i}/{len(split)} fichiers")
+        print(f"{name}: {total / 1e6:.2f} M tokens")
     print(f"Terminé. Vocabulaire : {tok.get_vocab_size()} tokens. Données dans {args.out}/")
 
 
