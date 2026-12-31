@@ -31,9 +31,10 @@ l'utilisation ; la fermer quitte le logiciel.
 
 **Linux / Mac** : `./lancer.sh`
 
-**Mettre à jour** : cliquez sur « Mettre à jour le logiciel ». Il télécharge la
-dernière version depuis GitHub ; votre modèle entraîné et vos données ne sont
-pas touchés.
+**Mises à jour** : automatiques. À chaque lancement, le logiciel installe la
+dernière version s'il y en a une. Pendant l'utilisation, un bandeau « Nouvelle
+version disponible » apparaît en haut : un clic l'installe et le logiciel
+redémarre tout seul. Votre modèle entraîné et vos données ne sont pas touchés.
 
 Le reste de ce guide décrit l'utilisation manuelle, pour ceux qui veulent
 régler les détails.

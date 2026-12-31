@@ -40,7 +40,15 @@ echo.
 echo.
 
 :lancer
-".venv\Scripts\python.exe" interface.py
+set MODELE_LANCEUR=1
+set OPTION=
+:boucle
+".venv\Scripts\python.exe" interface.py %OPTION%
+if %errorlevel%==3 (
+    set OPTION=--sans-navigateur
+    goto boucle
+)
+if %errorlevel%==4 goto boucle
 exit /b
 
 :erreur

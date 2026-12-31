@@ -6,4 +6,14 @@ if [ ! -x .venv/bin/python ]; then
     python3 -m venv .venv && .venv/bin/pip install -q --upgrade pip \
         && .venv/bin/pip install -r requirements.txt || { rm -rf .venv; exit 1; }
 fi
-exec .venv/bin/python interface.py
+export MODELE_LANCEUR=1
+option=""
+while :; do
+    .venv/bin/python interface.py $option
+    code=$?
+    case $code in
+        3) option="--sans-navigateur" ;;   # redémarrage après mise à jour
+        4) ;;                              # mise à jour installée au démarrage
+        *) exit $code ;;
+    esac
+done

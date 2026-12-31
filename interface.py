@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -26,6 +27,41 @@ verrou = threading.Lock()
 appareil = {"nom": "détection…", "taille": "minuscule", "gpu": False}
 modele = {"mtime": None, "model": None, "tok": None, "device": None}
 verrou_gen = threading.Lock()
+
+# Mises à jour : vérifiées au démarrage puis régulièrement. Désactivées dans une
+# copie de développement (dossier .git), pour ne pas écraser un travail en cours.
+MAJ_ACTIVE = not os.path.isdir(".git")
+MAJ_INTERVALLE = int(os.environ.get("MODELE_MAJ_INTERVALLE", 1800))
+RELANCE_AUTO = os.environ.get("MODELE_LANCEUR") == "1"  # le lanceur redémarre le logiciel après une mise à jour
+maj = {"disponible": False}
+sortie = {"code": 0, "serveur": None}
+
+
+def surveiller_maj():
+    import mise_a_jour
+    while True:
+        time.sleep(MAJ_INTERVALLE)
+        try:
+            maj["disponible"] = mise_a_jour.main(appliquer=False, timeout=15, dire=lambda *_: None) == 2
+        except Exception:
+            pass
+
+
+def installer_maj():
+    """Installe la nouvelle version puis redémarre le logiciel."""
+    import mise_a_jour
+    with verrou:
+        if tache["en_cours"]:
+            return {"erreur": "Attendez la fin de la tâche en cours (ou arrêtez-la) avant de mettre à jour."}
+        code = mise_a_jour.main(dire=journal.append)
+    if code == 1:
+        return {"erreur": "Impossible de joindre GitHub. Vérifiez la connexion."}
+    maj["disponible"] = False
+    if code == 2 and RELANCE_AUTO:
+        sortie["code"] = 3  # 3 = le lanceur redémarre sans rouvrir d'onglet
+        threading.Timer(0.5, sortie["serveur"].shutdown).start()
+        return {"redemarrage": True}
+    return {"redemarrage": False, "relancer": code == 2}
 
 
 def detecter_appareil():
@@ -61,8 +97,6 @@ def executer(nom, etapes):
         code = processus.wait()
         if code not in (0, 2) or tache.get("arret"):
             break
-    if nom == "maj" and code == 2:
-        journal.append("Fermez la fenêtre noire du logiciel puis relancez-le pour utiliser la nouvelle version.")
     journal.append("■ Arrêté." if tache.get("arret") else "■ Terminé." if code in (0, 2) else "■ Échec (voir ci-dessus).")
     tache.update(en_cours=False, etape="", arret=False)
     processus = None
@@ -83,8 +117,6 @@ def lancer(action, sujet=""):
                       ("Préparation du nouveau code", ["prepare.py", *garder])]
         elif action == "diagnostic":
             etapes = [("Diagnostic", ["diagnostic.py"])]
-        elif action == "maj":
-            etapes = [("Mise à jour", ["mise_a_jour.py"])]
         else:
             return "Action inconnue."
         tache.update(nom=action, en_cours=True, pas=0, total=0, perte=None, reste=None, arret=False)
@@ -154,7 +186,7 @@ class Serveur(BaseHTTPRequestHandler):
                 "donnees": os.path.exists("data/train.bin"),
                 "modele": os.path.exists("checkpoints/meilleur.pt"),
                 "tache": {k: tache.get(k) for k in ("nom", "en_cours", "etape", "pas", "total", "perte", "reste")},
-                "journal": list(journal),
+                "journal": list(journal), "maj": maj["disponible"],
             })
         else:
             self.send_error(404)
@@ -175,6 +207,8 @@ class Serveur(BaseHTTPRequestHandler):
         elif self.path == "/api/arreter":
             arreter()
             self._json({})
+        elif self.path == "/api/maj":
+            self._json(installer_maj())
         elif self.path == "/api/generer":
             self.generer(corps)
         else:
@@ -214,6 +248,11 @@ class Serveur(BaseHTTPRequestHandler):
 
 
 def main():
+    if MAJ_ACTIVE:
+        import mise_a_jour
+        if mise_a_jour.main(timeout=15) == 2 and RELANCE_AUTO:
+            sys.exit(4)  # 4 = le lanceur redémarre avec la nouvelle version
+        threading.Thread(target=surveiller_maj, daemon=True).start()
     threading.Thread(target=detecter_appareil, daemon=True).start()
     for port in range(8765, 8785):
         try:
@@ -223,6 +262,7 @@ def main():
             continue
     else:
         sys.exit("Aucun port libre pour ouvrir l'interface.")
+    sortie["serveur"] = serveur
     url = f"http://127.0.0.1:{port}"
     print(f"Interface ouverte dans votre navigateur : {url}")
     print("Gardez cette fenêtre ouverte. Fermez-la pour quitter le logiciel.")
@@ -232,6 +272,8 @@ def main():
         serveur.serve_forever()
     except KeyboardInterrupt:
         arreter()
+    serveur.server_close()
+    sys.exit(sortie["code"])
 
 
 if __name__ == "__main__":

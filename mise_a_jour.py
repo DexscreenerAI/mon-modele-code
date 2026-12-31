@@ -16,13 +16,14 @@ EXTENSIONS = (".py", ".bat", ".sh", ".md", ".txt", ".html")
 ICI = os.path.dirname(os.path.abspath(__file__))
 
 
-def main():
-    print("Recherche de la dernière version…")
+def main(appliquer=True, timeout=120, dire=print):
+    """Renvoie 0 si à jour, 2 si une nouvelle version existe (installée si `appliquer`), 1 si hors ligne."""
+    dire("Recherche de la dernière version…")
     try:
         req = urllib.request.Request(URL, headers={"User-Agent": "petit-gpt-code"})
-        archive = urllib.request.urlopen(req, timeout=120).read()
-    except urllib.error.URLError as e:
-        print(f"Impossible de joindre GitHub ({e}). Vérifiez la connexion.")
+        archive = urllib.request.urlopen(req, timeout=timeout).read()
+    except (urllib.error.URLError, OSError) as e:
+        dire(f"Impossible de joindre GitHub ({e}). Vérifiez la connexion.")
         return 1
 
     changes, besoin_pip = [], False
@@ -38,6 +39,8 @@ def main():
             ancien = open(chemin, "rb").read() if os.path.exists(chemin) else None
             if nouveau == ancien:
                 continue
+            if not appliquer:
+                return 2
             with open(chemin + ".tmp", "wb") as f:
                 f.write(nouveau)
             os.replace(chemin + ".tmp", chemin)
@@ -45,13 +48,13 @@ def main():
             besoin_pip |= nom == "requirements.txt"
 
     if not changes:
-        print("Vous avez déjà la dernière version.")
+        dire("Vous avez déjà la dernière version.")
         return 0
-    print("Fichiers mis à jour : " + ", ".join(sorted(changes)))
+    dire("Fichiers mis à jour : " + ", ".join(sorted(changes)))
     if besoin_pip:
-        print("Installation des nouveaux composants…")
+        dire("Installation des nouveaux composants…")
         subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", os.path.join(ICI, "requirements.txt")])
-    print("Mise à jour terminée. Votre modèle et vos données sont intacts.")
+    dire("Mise à jour terminée. Votre modèle et vos données sont intacts.")
     return 2  # 2 = des fichiers ont changé, le menu doit redémarrer
 
 
