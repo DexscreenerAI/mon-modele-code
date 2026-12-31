@@ -11,7 +11,31 @@ reconnaît les motifs courants, mais il ne « comprend » pas une consigne et ne
 sait pas discuter. Les vrais assistants ont des milliers de fois plus de
 paramètres et de données.
 
-## Installation
+## Démarrage rapide
+
+**Windows** : double-cliquez sur `Lancer.bat`.
+
+Au premier lancement, tout s'installe tout seul (10 à 20 minutes). Ensuite un
+menu s'ouvre : tapez un numéro, puis Entrée.
+
+```
+1. Entraîner le modèle
+2. Lui faire écrire du code
+3. De quoi a-t-il besoin ?
+4. Chercher plus de code sur Internet
+5. Quitter
+```
+
+Commencez par 1 : le programme rassemble du code, choisit la taille de modèle
+adaptée à votre carte graphique et lance l'entraînement.
+
+**Linux / Mac** : `./lancer.sh`
+
+Le reste de ce guide décrit l'utilisation manuelle, pour ceux qui veulent
+régler les détails.
+
+## Installation manuelle
+
 
 ```bash
 python -m venv .venv
@@ -110,3 +134,4 @@ Changer de taille de modèle impose en revanche de repartir de zéro.
 | `generate.py`   | Complétion de code                                          |
 | `diagnostic.py` | Dit ce dont le modèle a besoin                              |
 | `chercher.py`   | Télécharge du code open source depuis GitHub                |
+| `Lancer.bat`, `lancer.sh`, `menu.py` | Lancement en un clic et menu           |
